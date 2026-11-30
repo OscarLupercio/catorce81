@@ -1,7 +1,7 @@
 // =====================================================================
 //  datos.js — CONTENIDO DEL NEGOCIO (nombre, WhatsApp, horario y menú)
 //  Lo genera el panel de administración (admin/) cada vez que se publica.
-//  Última publicación: 30/11/2026, 11:53:20 a.m.
+//  Última publicación: 30/11/2026, 12:12:58
 // =====================================================================
 
 const NEGOCIO = {
@@ -33,8 +33,7 @@ const NEGOCIO = {
   },
   "formasDePago": [
     "Efectivo",
-    "Transferencia",
-    "Tarjeta"
+    "Transferencia"
   ],
   "destacados": [
     {
@@ -161,21 +160,23 @@ const MENU = [
             "requerido": true,
             "valores": [
               {
-                "nombre": "Estándar ajonjolí",
-                "disponible": false
+                "nombre": "Estándar ajonjolí"
               },
               {
                 "nombre": "Gourmet ajonjolí",
                 "disponible": false
               },
               {
-                "nombre": "Ajo"
+                "nombre": "Ajo",
+                "disponible": false
               },
               {
-                "nombre": "Hierbas"
+                "nombre": "Hierbas",
+                "disponible": false
               },
               {
-                "nombre": "Queso"
+                "nombre": "Queso",
+                "disponible": false
               }
             ]
           },
