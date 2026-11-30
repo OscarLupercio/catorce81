@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cafetería Catorce 81 · Menú y pedidos</title>
+  <meta name="description" content="Cafetería Catorce 81 en Guadalajara: café, baguettes y comida casera. Haz tu pedido en línea y recógelo sin esperar.">
+  <!-- Tipografías: serif con carácter para títulos (como los menús impresos) y una legible para texto -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+
+  <!-- ===== Barra superior ===== -->
+  <header class="barra">
+    <a href="#inicio" class="marca"><small id="marca-tipo"></small><span id="marca-nombre"></span></a>
+    <nav>
+      <a href="#menu">Menú</a>
+      <a href="#info">Horario y ubicación</a>
+    </nav>
+    <button class="boton-carrito" id="abrir-carrito" aria-label="Ver mi pedido">
+      🛒 <span class="contador" id="contador">0</span>
+    </button>
+  </header>
+
+  <!-- ===== Portada estilo menú impreso ===== -->
+  <section class="portada" id="inicio">
+    <div class="papel-picado" aria-hidden="true"></div>
+    <div class="portada-contenido">
+      <p class="estado" id="estado"></p>
+      <p class="portada-tipo" id="portada-tipo"></p>
+      <h1 id="portada-nombre"></h1>
+      <p class="eslogan"><span class="adorno">❦</span> <span id="portada-eslogan"></span> <span class="adorno">❦</span></p>
+      <a href="#menu" class="boton">Ver el menú y pedir</a>
+    </div>
+  </section>
+
+  <!-- ===== Cómo pedir ===== -->
+  <section class="pasos">
+    <div class="paso"><span>1</span><p>Elige lo que se te antoje del menú</p></div>
+    <div class="paso"><span>2</span><p>Envía tu pedido por WhatsApp</p></div>
+    <div class="paso"><span>3</span><p>Pasa a recogerlo a la hora que elegiste</p></div>
+  </section>
+
+  <!-- ===== Destacados ===== -->
+  <section class="destacados" id="destacados"></section>
+
+  <!-- ===== Menú (lo llena app.js con lo que hay en datos.js) ===== -->
+  <main id="menu" class="menu">
+    <h2 class="titulo-seccion">Nuestro menú</h2>
+    <div class="filtros" id="filtros"></div>
+    <div id="lista-menu"></div>
+  </main>
+
+  <!-- ===== Horario y ubicación ===== -->
+  <section class="info" id="info">
+    <div class="info-caja">
+      <h2>Horario</h2>
+      <ul id="lista-horario"></ul>
+      <h2 class="info-sub">Pedidos por WhatsApp</h2>
+      <ul id="lista-whatsapp"></ul>
+    </div>
+    <div class="info-caja">
+      <h2>¿Dónde recoger?</h2>
+      <p id="direccion"></p>
+      <iframe id="mapa" class="mapa" loading="lazy" title="Mapa de ubicación" referrerpolicy="no-referrer-when-downgrade"></iframe>
+      <a id="link-mapa" class="boton boton-secundario" target="_blank" rel="noopener">Abrir en Google Maps</a>
+    </div>
+  </section>
+
+  <footer>
+    <p class="pie-lema">✦ Ingredientes frescos · Preparados al momento ✦</p>
+    <p>¡Gracias por visitarnos! · © <span id="anio"></span> <span id="pie-nombre"></span></p>
+  </footer>
+
+  <!-- Botón flotante del carrito (en celular) -->
+  <button class="carrito-flotante" id="carrito-flotante">
+    Ver mi pedido · <span id="total-flotante">$0</span>
+  </button>
+
+  <!-- ===== Ventana para personalizar un platillo ===== -->
+  <div class="modal" id="modal" aria-hidden="true">
+    <div class="modal-caja" role="dialog" aria-modal="true" aria-labelledby="modal-titulo">
+      <button class="cerrar modal-cerrar" id="modal-cerrar" aria-label="Cerrar">✕</button>
+      <div class="modal-imagen" id="modal-imagen"></div>
+      <div class="modal-cuerpo">
+        <h3 id="modal-titulo"></h3>
+        <p class="modal-desc" id="modal-desc"></p>
+        <form id="modal-form"></form>
+      </div>
+      <div class="modal-pie">
+        <div class="cantidad grande">
+          <button type="button" id="modal-menos" aria-label="Quitar uno">−</button>
+          <span id="modal-cantidad">1</span>
+          <button type="button" id="modal-mas" aria-label="Agregar uno">+</button>
+        </div>
+        <button class="boton" id="modal-agregar">Agregar · $0</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Panel del carrito ===== -->
+  <div class="fondo-oscuro" id="fondo-oscuro"></div>
+  <aside class="carrito" id="carrito" aria-label="Mi pedido">
+    <div class="carrito-encabezado">
+      <h2>Mi pedido</h2>
+      <button class="cerrar" id="cerrar-carrito" aria-label="Cerrar">✕</button>
+    </div>
+
+    <div class="carrito-cuerpo">
+      <ul class="carrito-lista" id="carrito-lista"></ul>
+      <p class="carrito-vacio" id="carrito-vacio">Tu pedido está vacío.<br>¡Agrega algo rico del menú! ☕🥖</p>
+
+      <form class="formulario" id="formulario">
+        <h3>Datos para recoger</h3>
+        <label>Tu nombre
+          <input type="text" id="cliente-nombre" required placeholder="Ej. Ana López" autocomplete="name">
+        </label>
+        <label>¿A qué hora pasas?
+          <input type="time" id="cliente-hora" required step="300">
+          <small id="hora-ayuda"></small>
+        </label>
+        <label>Forma de pago
+          <select id="cliente-pago"></select>
+        </label>
+        <label>Notas (opcional)
+          <textarea id="cliente-notas" rows="2" placeholder="Ej. aderezo aparte, sin cebolla..."></textarea>
+        </label>
+      </form>
+    </div>
+
+    <div class="carrito-pie">
+      <div class="total"><span>Total</span><strong id="total">$0</strong></div>
+      <button class="boton boton-enviar" id="enviar-pedido" disabled>Enviar pedido por WhatsApp</button>
+      <button class="enlace" id="enviar-alterno"></button>
+      <button class="enlace" id="vaciar">Vaciar pedido</button>
+    </div>
+  </aside>
+
+  <div class="aviso" id="aviso"></div>
+
+  <script src="datos.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
