@@ -105,7 +105,8 @@ const MENU = [
               }
             ]
           }
-        ]
+        ],
+        "ejemploNota": "Ej. bien caliente, con azúcar aparte"
       },
       {
         "id": "cafe-olla",
@@ -139,7 +140,8 @@ const MENU = [
               }
             ]
           }
-        ]
+        ],
+        "ejemploNota": "Ej. poquita azúcar, bien caliente"
       }
     ]
   },
@@ -224,7 +226,8 @@ const MENU = [
               }
             ]
           }
-        ]
+        ],
+        "ejemploNota": "Ej. aderezo chipotle, sin cebolla"
       }
     ]
   },
@@ -237,7 +240,8 @@ const MENU = [
         "descripcion": "100% de res, con papas a la francesa.",
         "precio": 75,
         "imagen": "img/hamburguesa.jpg",
-        "disponible": true
+        "disponible": true,
+        "ejemploNota": "Ej. sin cebolla, papas sin sal"
       },
       {
         "id": "lonche-pierna",
@@ -245,7 +249,8 @@ const MENU = [
         "descripcion": "Preparado al momento.",
         "precio": 60,
         "imagen": "img/lonche.jpg",
-        "disponible": true
+        "disponible": true,
+        "ejemploNota": "Ej. sin cebolla, salsa aparte"
       },
       {
         "id": "enmoladas",
@@ -253,7 +258,8 @@ const MENU = [
         "descripcion": "3 piezas bañadas en mole con ajonjolí.",
         "precio": 75,
         "imagen": "img/enmoladas.jpg",
-        "disponible": true
+        "disponible": true,
+        "ejemploNota": "Ej. sin ajonjolí, con crema"
       },
       {
         "id": "flautas",
@@ -261,7 +267,8 @@ const MENU = [
         "descripcion": "3 piezas doraditas con lechuga.",
         "precio": 65,
         "imagen": "img/flautas.jpg",
-        "disponible": true
+        "disponible": true,
+        "ejemploNota": "Ej. crema y salsa aparte"
       },
       {
         "id": "sandwich",
@@ -269,7 +276,8 @@ const MENU = [
         "descripcion": "Con pan multigrano.",
         "precio": 45,
         "imagen": "img/sandwich.jpg",
-        "disponible": true
+        "disponible": true,
+        "ejemploNota": "Ej. sin jitomate, pan tostado"
       },
       {
         "id": "ensalada",
@@ -295,7 +303,8 @@ const MENU = [
               }
             ]
           }
-        ]
+        ],
+        "ejemploNota": "Ej. aderezo aparte, sin zanahoria"
       }
     ]
   },
@@ -325,7 +334,8 @@ const MENU = [
               }
             ]
           }
-        ]
+        ],
+        "ejemploNota": "Ej. con cucharita para llevar"
       }
     ]
   },

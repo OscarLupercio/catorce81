@@ -413,7 +413,7 @@ function renderEditor() {
       <label class="campo">Cinta destacada <small>(opcional) Ej. «Nuevo», «Precio de inauguración»</small>
         <input data-campo="etiqueta" value="${esc(p.etiqueta || "")}" maxlength="30">
       </label>
-      <label class="campo">Ejemplo para las indicaciones <small>(opcional) Lo que aparece en gris en el campo de notas del cliente</small>
+      <label class="campo">Ejemplo para las indicaciones <small>(opcional) Lo que aparece en gris en el campo de notas del cliente. Si lo dejas vacío se pone uno según la categoría.</small>
         <input data-campo="ejemploNota" value="${esc(p.ejemploNota || "")}" maxlength="80" placeholder="Ej. sin cebolla, aderezo aparte">
       </label>
     </div>

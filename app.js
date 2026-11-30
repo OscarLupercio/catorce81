@@ -67,10 +67,40 @@ $("destacados").innerHTML = NEGOCIO.destacados
   .map((d) => `<div class="destacado"><span>${d.icono}</span><p>${d.texto}</p></div>`)
   .join("");
 
-// Hora de recoger: solo dentro del horario
-$("cliente-hora").min = H.abre;
-$("cliente-hora").max = H.cierra;
-$("hora-ayuda").textContent = `Entre ${hora12(H.abre)} y ${hora12(H.cierra)}`;
+// ---------- Hora de recoger ----------
+// Solo dentro del horario y nunca antes de "ahora + tiempo de preparación".
+// Si hoy ya no alcanza (o hoy no abren), el pedido queda para el siguiente día que abren.
+const PREPARACION = 15; // minutos mínimos para preparar el pedido
+const aMin = (t) => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+const aHora = (m) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+const DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+let diaRecoger = "hoy";
+
+function ajustarHoraRecoger() {
+  const ahora = new Date();
+  const min = ahora.getHours() * 60 + ahora.getMinutes();
+  // Lo más pronto que se puede recoger hoy, redondeado a 5 minutos
+  const pronto = Math.max(aMin(H.abre), Math.ceil((min + PREPARACION) / 5) * 5);
+  let minimo = H.abre;
+  if (H.dias.includes(ahora.getDay()) && pronto <= aMin(H.cierra)) {
+    diaRecoger = "hoy";
+    minimo = aHora(pronto);
+  } else {
+    for (let i = 1; i <= 7; i++) {
+      const d = (ahora.getDay() + i) % 7;
+      if (H.dias.includes(d)) { diaRecoger = i === 1 ? "mañana" : "el " + DIAS[d]; break; }
+    }
+  }
+  const campo = $("cliente-hora");
+  campo.min = minimo;
+  campo.max = H.cierra;
+  $("hora-ayuda").textContent = diaRecoger === "hoy"
+    ? `Hoy, entre ${hora12(minimo)} y ${hora12(H.cierra)}`
+    : `${H.dias.includes(ahora.getDay()) ? "Hoy ya cerramos" : "Hoy no abrimos"}: tu pedido queda para ${diaRecoger}, entre ${hora12(H.abre)} y ${hora12(H.cierra)}`;
+  // Si ya había una hora escrita que ahora quedó fuera, se marca al enviar
+  campo.setCustomValidity("");
+}
+ajustarHoraRecoger();
 
 // ---------- ¿Abierto ahora? ----------
 function estadoNegocio() {
@@ -221,7 +251,7 @@ $("vaciar").addEventListener("click", () => {
   if (confirm("¿Vaciar todo el pedido?")) { carrito = []; guardar(); }
 });
 
-const abrirCarrito = () => document.body.classList.add("carrito-abierto");
+const abrirCarrito = () => { ajustarHoraRecoger(); document.body.classList.add("carrito-abierto"); };
 const cerrarCarrito = () => document.body.classList.remove("carrito-abierto");
 $("abrir-carrito").addEventListener("click", abrirCarrito);
 $("carrito-flotante").addEventListener("click", abrirCarrito);
@@ -230,6 +260,15 @@ $("fondo-oscuro").addEventListener("click", cerrarCarrito);
 
 // ---------- Ventana para personalizar ----------
 let actual = null, cantidadModal = 1;
+
+// Ejemplo en gris para las indicaciones: el del platillo, o uno según su categoría
+function ejemploNota(p) {
+  if (p.ejemploNota) return p.ejemploNota;
+  const cat = (MENU.find((c) => c.platillos.includes(p))?.categoria || "").toLowerCase();
+  if (/caf|bebida|t[eé]|jugo|agua|licuado|frapp/.test(cat)) return "Ej. bien caliente, con azúcar aparte";
+  if (/postre|dulce|pan/.test(cat)) return "Ej. con cucharita para llevar";
+  return "Ej. sin cebolla, salsa aparte";
+}
 
 function abrirModal(id) {
   const p = PLATILLOS[id];
@@ -258,7 +297,7 @@ function abrirModal(id) {
     </fieldset>`).join("") + `
     ${p.consultar ? `<p class="aviso-consulta">⚠️ Sujeto a disponibilidad: te confirmamos por WhatsApp si hay y el precio.</p>` : ""}
     <label class="nota-platillo">${p.consultar ? "¿Cómo los quieres?" : "Indicaciones para este platillo (opcional)"}
-      <input type="text" id="modal-nota" placeholder="${escapar(p.ejemploNota || "Ej. aderezo chipotle, sin cebolla...")}" maxlength="120">
+      <input type="text" id="modal-nota" placeholder="${escapar(ejemploNota(p))}" maxlength="120">
     </label>`;
 
   actualizarModal();
@@ -360,13 +399,14 @@ function armarMensaje() {
     `*Total: ${pesos(totalPedido())}*${consultas.length ? " + lo fuera de menú (me confirman precio)" : ""}`,
     "",
     `👤 Nombre: ${nombre}`,
-    `🕐 Paso a recoger a las: ${hora12($("cliente-hora").value)}`,
+    `🕐 Paso a recoger: ${diaRecoger} a las ${hora12($("cliente-hora").value)}`,
     `💳 Pago: ${pago}`,
     ...(notas ? [`📝 Notas: ${notas}`] : []),
   ].join("\n");
 }
 
 function enviar(numero) {
+  ajustarHoraRecoger(); // por si la página llevaba rato abierta
   if (!$("formulario").reportValidity()) return; // pide nombre y hora válida si faltan
   window.open(`https://wa.me/${numero}?text=${encodeURIComponent(armarMensaje())}`, "_blank");
 }
@@ -402,6 +442,8 @@ document.addEventListener("invalid", (e) => {
   const c = e.target, v = c.validity;
   let m = "";
   if (v.valueMissing) m = c.type === "radio" ? "Elige una opción." : c.type === "time" ? "Escribe la hora en que pasas." : "Completa este campo.";
+  else if (c.type === "time" && v.rangeUnderflow && diaRecoger === "hoy" && c.min !== H.abre)
+    m = `Esa hora ya pasó o no alcanzamos a prepararlo. Elige a partir de las ${hora12(c.min)}.`;
   else if (v.rangeUnderflow || v.rangeOverflow) m = c.type === "time" ? `Elige una hora entre ${hora12(c.min)} y ${hora12(c.max)}.` : "El valor está fuera del rango permitido.";
   else if (v.badInput || v.typeMismatch) m = "Escribe un valor válido.";
   else if (v.tooLong) m = "El texto es demasiado largo.";
