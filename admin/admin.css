@@ -272,3 +272,6 @@ button.ver-sitio { border: none; background: none; cursor: pointer; font: inheri
 .subir-foto { position: relative; overflow: hidden; }
 .subir-foto input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .seguridad { margin-top: 1rem; }
+
+/* Sin sesión: solo se ve la pantalla de acceso */
+body.bloqueado > :not(#acceso):not(.capa):not(.aviso):not(script) { display: none !important; }

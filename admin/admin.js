@@ -837,6 +837,7 @@ function pantalla(cual) {
   $("ir-entrar").hidden = !LLAVE_GUARDADA;
   $("acceso").classList.toggle("oculto", cual === "dentro");
   document.body.classList.toggle("sin-scroll", cual !== "dentro");
+  document.body.classList.toggle("bloqueado", cual !== "dentro"); // sin sesión no se ve el panel
   if (cual === "entrar") setTimeout(() => $("entrar-pass").focus(), 50);
 }
 
