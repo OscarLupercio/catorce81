@@ -1,7 +1,7 @@
 // =====================================================================
 //  datos.js — CONTENIDO DEL NEGOCIO (nombre, WhatsApp, horario y menú)
 //  Lo genera el panel de administración (admin/) cada vez que se publica.
-//  Última publicación: 30/11/2026, 12:12:58
+//  Última publicación: 30/11/2026, 12:13:38
 // =====================================================================
 
 const NEGOCIO = {
@@ -33,7 +33,8 @@ const NEGOCIO = {
   },
   "formasDePago": [
     "Efectivo",
-    "Transferencia"
+    "Transferencia",
+    "Tarjeta"
   ],
   "destacados": [
     {
