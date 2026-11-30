@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Panel · Catorce 81</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>☕</text></svg>">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+
+  <!-- ===== Pantalla de acceso (entrar / configurar) ===== -->
+  <div class="acceso" id="acceso">
+    <div class="acceso-caja">
+      <div class="acceso-logo">☕</div>
+      <p class="acceso-sub">Panel de administración</p>
+      <h1>Catorce 81</h1>
+
+      <p class="cargando" id="acceso-cargando">Cargando…</p>
+      <div id="acceso-sin-red" hidden>
+        <p class="error">No se pudo conectar con GitHub. Revisa tu conexión a internet.</p>
+        <button type="button" class="boton" onclick="location.reload()">Reintentar</button>
+      </div>
+
+      <!-- Entrar con contraseña -->
+      <form id="form-entrar" class="formulario" hidden>
+        <input type="text" name="username" autocomplete="username" value="catorce81-panel" hidden>
+        <label class="campo">Contraseña
+          <input type="password" id="entrar-pass" autocomplete="current-password" required>
+        </label>
+        <label class="casilla"><input type="checkbox" id="entrar-recordar"> Recordarme en este dispositivo (30 días)</label>
+        <button class="boton" id="entrar-boton">Entrar</button>
+        <p class="error" id="entrar-error"></p>
+        <button type="button" class="enlace" id="ir-configurar">¿La llave venció? Configurar de nuevo</button>
+      </form>
+
+      <!-- Configurar la llave (primera vez o cuando vence) -->
+      <form id="form-configurar" class="formulario" hidden>
+        <input type="text" name="username" autocomplete="username" value="catorce81-panel" hidden>
+        <h2>Configurar el acceso</h2>
+        <ol class="pasos-config">
+          <li>Entra a <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">crear una llave de GitHub</a> (Fine-grained token).</li>
+          <li><b>Repository access:</b> «Only select repositories» → <b>catorce81</b>.</li>
+          <li><b>Permissions → Contents:</b> «Read and write». Nada más.</li>
+          <li>Genera la llave, cópiala y pégala aquí.</li>
+        </ol>
+        <label class="campo">Llave de GitHub
+          <input type="password" id="conf-llave" autocomplete="off" spellcheck="false" placeholder="github_pat_…" required>
+        </label>
+        <label class="campo">Contraseña nueva
+          <small>Mínimo 10 caracteres. Una frase es fácil de recordar y segura, ej. «cafe de olla con canela».</small>
+          <input type="password" id="conf-pass" autocomplete="new-password" required>
+        </label>
+        <label class="campo">Repite la contraseña
+          <input type="password" id="conf-pass2" autocomplete="new-password" required>
+        </label>
+        <button class="boton" id="conf-boton">Guardar y entrar</button>
+        <p class="error" id="conf-error"></p>
+        <button type="button" class="enlace" id="ir-entrar" hidden>Volver a entrar con contraseña</button>
+      </form>
+    </div>
+  </div>
+
+  <header class="encabezado">
+    <div>
+      <small>Panel de administración</small>
+      <h1>Catorce 81</h1>
+    </div>
+    <div class="encabezado-acciones">
+      <a class="ver-sitio" href="../" target="_blank" rel="noopener">Ver página ↗</a>
+      <button class="ver-sitio" id="salir" type="button">Salir</button>
+    </div>
+  </header>
+
+  <!-- Pestañas -->
+  <nav class="pestanas" id="pestanas">
+    <button data-tab="disponibilidad" class="activa">✅ Hoy</button>
+    <button data-tab="menu">📋 Menú</button>
+    <button data-tab="negocio">🏪 Negocio</button>
+  </nav>
+
+  <main>
+    <!-- ===== Pestaña: disponibilidad rápida ===== -->
+    <section class="tab activa" id="tab-disponibilidad">
+      <div class="resumen" id="resumen-agotados"></div>
+      <input type="search" class="buscador" id="buscar-disp" placeholder="🔍 Buscar platillo o ingrediente...">
+      <h2 class="titulo">Platillos y bebidas</h2>
+      <p class="ayuda">Desactiva lo que ya no haya hoy. Los clientes lo verán como <b>AGOTADO</b>.</p>
+      <div id="lista-disp"></div>
+      <h2 class="titulo">Ingredientes y opciones</h2>
+      <p class="ayuda">Ej. si se acabó el lomo, desactívalo aquí y se quita de todos los platillos que lo usan.</p>
+      <div id="lista-ingredientes"></div>
+    </section>
+
+    <!-- ===== Pestaña: menú (agregar / editar / borrar) ===== -->
+    <section class="tab" id="tab-menu">
+      <div class="acciones-menu">
+        <button class="boton" id="nuevo-platillo">＋ Agregar platillo o bebida</button>
+        <button class="boton boton-claro" id="nueva-categoria">＋ Nueva categoría</button>
+      </div>
+      <div id="lista-menu"></div>
+    </section>
+
+    <!-- ===== Pestaña: datos del negocio ===== -->
+    <section class="tab" id="tab-negocio">
+      <form id="form-negocio" class="tarjeta formulario"></form>
+    </section>
+  </main>
+
+  <!-- ===== Barra de cambios sin publicar ===== -->
+  <div class="barra-cambios" id="barra-cambios">
+    <span id="texto-cambios">Cambios sin publicar</span>
+    <div class="barra-botones">
+      <button class="boton boton-claro chico" id="descartar">Descartar</button>
+      <a class="boton boton-claro chico" id="vista-previa" href="../?borrador" target="_blank" rel="noopener">Vista previa</a>
+      <button class="boton chico" id="publicar">Publicar</button>
+    </div>
+  </div>
+
+  <!-- ===== Editor de platillo (pantalla completa en celular) ===== -->
+  <div class="capa" id="editor" aria-hidden="true">
+    <div class="hoja">
+      <div class="hoja-encabezado">
+        <button class="icono" id="editor-cerrar" aria-label="Cerrar">✕</button>
+        <h2 id="editor-titulo">Editar</h2>
+        <button class="boton chico" id="editor-guardar">Guardar</button>
+      </div>
+      <div class="hoja-cuerpo" id="editor-cuerpo"></div>
+    </div>
+  </div>
+
+  <!-- ===== Ventana de confirmación ===== -->
+  <div class="capa capa-centro" id="confirmar" aria-hidden="true">
+    <div class="dialogo">
+      <div class="dialogo-icono" id="confirmar-icono">⚠️</div>
+      <h3 id="confirmar-titulo"></h3>
+      <p id="confirmar-texto"></p>
+      <label class="campo" id="confirmar-campo" hidden>
+        <span id="confirmar-etiqueta"></span>
+        <input type="text" id="confirmar-input">
+      </label>
+      <div class="dialogo-botones">
+        <button class="boton boton-claro" id="confirmar-no">Cancelar</button>
+        <button class="boton" id="confirmar-si">Sí</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="aviso" id="aviso"></div>
+
+  <!-- Lo publicado actualmente (el panel parte de aquí) -->
+  <script src="../datos.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>

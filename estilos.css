@@ -276,6 +276,8 @@ footer { text-align: center; padding: 2rem 1rem; color: var(--cafe-suave); borde
   transition: border-color 0.15s, background 0.15s;
 }
 .valor:has(input:checked) { border-color: var(--terracota); background: #fdf1e6; }
+.valor-agotado { opacity: 0.5; cursor: not-allowed; text-decoration: line-through; }
+.valor em.agotada { color: var(--terracota-oscuro); }
 .valor input { accent-color: var(--terracota); width: 18px; height: 18px; }
 .valor span { flex: 1; font-size: 0.95rem; }
 .valor em { color: var(--verde); font-style: normal; font-weight: 700; font-size: 0.82rem; }
@@ -383,4 +385,10 @@ body.carrito-abierto .fondo-oscuro { opacity: 1; pointer-events: auto; }
   body.hay-pedido footer { padding-bottom: 6rem; }
   .modal { padding: 0; place-items: end center; }
   .modal-caja { border-radius: 20px 20px 0 0; max-height: 94vh; }
+}
+
+/* Banda de vista previa (solo con ?borrador) */
+.banda-borrador {
+  position: sticky; top: 0; z-index: 25; text-align: center; padding: 0.45rem 1rem;
+  background: #3a2618; color: #ffe3a8; font-weight: 800; font-size: 0.85rem;
 }

@@ -13,13 +13,35 @@ function hora12(hhmm) {
   return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`;
 }
 
+// Vista previa: el panel de administración guarda un borrador en este navegador.
+// Con ?borrador en la dirección se muestra ese borrador en vez de lo publicado.
+if (new URLSearchParams(location.search).has("borrador")) {
+  try {
+    const b = JSON.parse(localStorage.getItem("catorce81-borrador"));
+    if (b?.datos) {
+      Object.keys(NEGOCIO).forEach((k) => delete NEGOCIO[k]);
+      Object.assign(NEGOCIO, b.datos.NEGOCIO);
+      MENU.splice(0, MENU.length, ...b.datos.MENU);
+      window.ES_BORRADOR = true;
+    }
+  } catch (e) { console.warn("Borrador inválido", e); }
+}
+
 const PLATILLOS = {};
 MENU.forEach((cat) => cat.platillos.forEach((p) => (PLATILLOS[p.id] = p)));
 
 // Precio más bajo posible (para mostrar "desde $22" en el café)
+const opDisponible = (v) => v.disponible !== false;
+// Un platillo se puede pedir si no está agotado y cada grupo obligatorio tiene al menos una opción disponible
+function estaDisponible(p) {
+  return p.disponible !== false &&
+    (p.opciones || []).every((o) => !(o.tipo === "una" && o.requerido) || o.valores.some(opDisponible));
+}
 function precioDesde(p) {
   const conPrecio = (p.opciones || []).find((o) => o.valores.some((v) => v.precio != null));
-  return conPrecio ? Math.min(...conPrecio.valores.map((v) => v.precio)) : p.precio;
+  if (!conPrecio) return p.precio;
+  const precios = conPrecio.valores.filter(opDisponible).map((v) => v.precio).filter((x) => x != null);
+  return precios.length ? Math.min(...precios) : p.precio;
 }
 
 // ---------- Datos del negocio ----------
@@ -76,22 +98,23 @@ $("estado").classList.add(est.abierto ? "abierto" : "cerrado");
 // ---------- Dibujar el menú ----------
 $("lista-menu").innerHTML = MENU.map((cat, i) => `
   <section class="categoria" id="cat-${i}">
-    <h3>${cat.categoria}</h3>
-    ${cat.nota ? `<p class="categoria-nota">${cat.nota}</p>` : ""}
+    <h3>${escapar(cat.categoria)}</h3>
+    ${cat.nota ? `<p class="categoria-nota">${escapar(cat.nota)}</p>` : ""}
     <div class="platillos">
       ${cat.platillos.map((p) => {
         const desde = precioDesde(p);
+        const disp = estaDisponible(p);
         const variaPrecio = (p.opciones || []).some((o) => o.valores.some((v) => v.precio != null));
         return `
-        <article class="platillo ${p.disponible ? "" : "agotado"} ${p.consultar ? "consultar" : ""}" ${p.disponible ? `data-id="${p.id}"` : ""}>
-          ${p.etiqueta ? `<span class="cinta">${p.etiqueta}</span>` : ""}
+        <article class="platillo ${disp ? "" : "agotado"} ${p.consultar ? "consultar" : ""}" ${disp ? `data-id="${p.id}"` : ""}>
+          ${p.etiqueta ? `<span class="cinta">${escapar(p.etiqueta)}</span>` : ""}
           <div class="platillo-imagen">${imagenHTML(p)}</div>
           <div class="platillo-info">
-            <h4>${p.nombre}</h4>
-            <p>${p.descripcion}</p>
+            <h4>${escapar(p.nombre)}</h4>
+            <p>${escapar(p.descripcion || "")}</p>
             <div class="platillo-precio">${p.consultar ? "Precio a consultar" : (variaPrecio ? "desde " : "") + pesos(desde)}</div>
           </div>
-          ${p.disponible
+          ${disp
             ? `<button class="agregar" data-id="${p.id}" aria-label="Agregar ${escapar(p.nombre)}">+</button>`
             : `<span class="sello-agotado">AGOTADO</span>`}
         </article>`;
@@ -101,7 +124,7 @@ $("lista-menu").innerHTML = MENU.map((cat, i) => `
 
 $("filtros").innerHTML =
   `<button class="filtro activo" data-cat="todas">Todo</button>` +
-  MENU.map((cat, i) => `<button class="filtro" data-cat="${i}">${cat.categoria}</button>`).join("");
+  MENU.map((cat, i) => `<button class="filtro" data-cat="${i}">${escapar(cat.categoria)}</button>`).join("");
 
 $("filtros").addEventListener("click", (e) => {
   const boton = e.target.closest(".filtro");
@@ -115,7 +138,7 @@ $("filtros").addEventListener("click", (e) => {
 // ---------- Carrito ----------
 // Cada renglón: { clave, id, elecciones: {grupo: valor o [valores]}, nota, precio, cantidad }
 let carrito = JSON.parse(localStorage.getItem("carrito-v2") || "[]")
-  .filter((r) => PLATILLOS[r.id]?.disponible);
+  .filter((r) => PLATILLOS[r.id] && estaDisponible(PLATILLOS[r.id]));
 
 function guardar() {
   localStorage.setItem("carrito-v2", JSON.stringify(carrito));
@@ -217,21 +240,25 @@ function abrirModal(id) {
 
   $("modal-form").innerHTML = (p.opciones || []).map((o, gi) => `
     <fieldset class="grupo">
-      <legend>${o.nombre} <small>${o.tipo === "una" ? "Elige 1" : "Elige las que quieras"}</small></legend>
-      ${o.ayuda ? `<p class="ayuda">${o.ayuda}</p>` : ""}
+      <legend>${escapar(o.nombre)} <small>${o.tipo === "una" ? "Elige 1" : "Elige las que quieras"}</small></legend>
+      ${o.ayuda ? `<p class="ayuda">${escapar(o.ayuda)}</p>` : ""}
       <div class="valores">
-        ${o.valores.map((v, vi) => `
-          <label class="valor">
-            <input type="${o.tipo === "una" ? "radio" : "checkbox"}" name="g${gi}" value="${vi}"
-              ${o.tipo === "una" && o.requerido ? "required" : ""} ${o.tipo === "una" && vi === 0 ? "checked" : ""}>
-            <span>${v.nombre}${v.nota ? ` <em>(${v.nota})</em>` : ""}</span>
-            ${v.precio != null ? `<strong>${pesos(v.precio)}</strong>` : ""}
-          </label>`).join("")}
+        ${o.valores.map((v, vi) => {
+          const primeraDisponible = o.valores.findIndex(opDisponible);
+          const agotada = !opDisponible(v);
+          return `
+          <label class="valor ${agotada ? "valor-agotado" : ""}">
+            <input type="${o.tipo === "una" ? "radio" : "checkbox"}" name="g${gi}" value="${vi}" ${agotada ? "disabled" : ""}
+              ${o.tipo === "una" && o.requerido ? "required" : ""} ${o.tipo === "una" && vi === primeraDisponible ? "checked" : ""}>
+            <span>${escapar(v.nombre)}${agotada ? " <em class=\"agotada\">(agotado)</em>" : v.nota ? ` <em>(${escapar(v.nota)})</em>` : ""}</span>
+            ${v.precio != null ? `<strong>${pesos(v.precio)}</strong>` : v.extra ? `<strong>+${pesos(v.extra)}</strong>` : ""}
+          </label>`;
+        }).join("")}
       </div>
     </fieldset>`).join("") + `
     ${p.consultar ? `<p class="aviso-consulta">⚠️ Sujeto a disponibilidad: te confirmamos por WhatsApp si hay y el precio.</p>` : ""}
     <label class="nota-platillo">${p.consultar ? "¿Cómo los quieres?" : "Indicaciones para este platillo (opcional)"}
-      <input type="text" id="modal-nota" placeholder="${p.ejemploNota || "Ej. aderezo chipotle, sin cebolla..."}" maxlength="120">
+      <input type="text" id="modal-nota" placeholder="${escapar(p.ejemploNota || "Ej. aderezo chipotle, sin cebolla...")}" maxlength="120">
     </label>`;
 
   actualizarModal();
@@ -242,15 +269,17 @@ function abrirModal(id) {
 
 function leerModal() {
   const elecciones = {};
-  let precio = actual.precio ?? null;
+  let precio = actual.precio ?? null, extras = 0;
   (actual.opciones || []).forEach((o, gi) => {
     const marcados = [...$("modal-form").querySelectorAll(`[name="g${gi}"]:checked`)].map((x) => o.valores[x.value]);
+    marcados.forEach((v) => (extras += Number(v.extra) || 0)); // aditivos con costo extra
     if (o.tipo === "una") {
       if (marcados[0]) { elecciones[o.nombre] = marcados[0].nombre; if (marcados[0].precio != null) precio = marcados[0].precio; }
     } else {
       elecciones[o.nombre] = marcados.map((v) => v.nombre);
     }
   });
+  if (precio != null) precio += extras;
   return { elecciones, precio, nota: ($("modal-nota")?.value || "").trim() };
 }
 
@@ -358,3 +387,30 @@ function avisar(texto) {
 }
 
 dibujarCarrito();
+
+// Aviso visible cuando se está viendo un borrador del panel
+if (window.ES_BORRADOR) {
+  const aviso = document.createElement("div");
+  aviso.className = "banda-borrador";
+  aviso.textContent = "👀 Vista previa de cambios sin publicar · Solo tú la ves";
+  document.body.prepend(aviso);
+}
+
+// ---------- Mensajes de validación siempre en español ----------
+// (si no, el navegador los muestra en su idioma, p. ej. "Please fill out this field")
+document.addEventListener("invalid", (e) => {
+  const c = e.target, v = c.validity;
+  let m = "";
+  if (v.valueMissing) m = c.type === "radio" ? "Elige una opción." : c.type === "time" ? "Escribe la hora en que pasas." : "Completa este campo.";
+  else if (v.rangeUnderflow || v.rangeOverflow) m = c.type === "time" ? `Elige una hora entre ${hora12(c.min)} y ${hora12(c.max)}.` : "El valor está fuera del rango permitido.";
+  else if (v.badInput || v.typeMismatch) m = "Escribe un valor válido.";
+  else if (v.tooLong) m = "El texto es demasiado largo.";
+  if (m) c.setCustomValidity(m);
+}, true);
+// Al corregir el campo se quita el mensaje (en radios, para todo el grupo)
+["input", "change"].forEach((tipo) => document.addEventListener(tipo, (e) => {
+  const c = e.target;
+  if (!c.setCustomValidity) return;
+  if (c.type === "radio") document.querySelectorAll(`input[name="${c.name}"]`).forEach((r) => r.setCustomValidity(""));
+  else c.setCustomValidity("");
+}, true));
