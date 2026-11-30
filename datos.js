@@ -1,7 +1,7 @@
 // =====================================================================
 //  datos.js — CONTENIDO DEL NEGOCIO (nombre, WhatsApp, horario y menú)
 //  Lo genera el panel de administración (admin/) cada vez que se publica.
-//  Última publicación: 30/11/2026, 12:13:38
+//  Última publicación: 30/11/2026, 16:54:24
 // =====================================================================
 
 const NEGOCIO = {
@@ -223,6 +223,28 @@ const MENU = [
               },
               {
                 "nombre": "Germinado de alfalfa"
+              }
+            ]
+          },
+          {
+            "nombre": "Aderezos",
+            "tipo": "una",
+            "requerido": true,
+            "valores": [
+              {
+                "nombre": "Mostaza con miel"
+              },
+              {
+                "nombre": "Ranch"
+              },
+              {
+                "nombre": "Mil islas"
+              },
+              {
+                "nombre": "Salsa italiana"
+              },
+              {
+                "nombre": "Aceite de oliva"
               }
             ]
           }
