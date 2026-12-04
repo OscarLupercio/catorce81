@@ -1,8 +1,10 @@
 {
-  "version": 1,
+  "version": 2,
   "vueltas": 600000,
-  "salt": "T5h05HIUFU5BoTblYLBJ9g==",
-  "iv": "qoMnFo10tMw9/CIS",
-  "llave": "4pn82fn5CZJkW9uBifbHjTXjBh5Q2CHUuZ7uMqATNPirDUC++bO5co0SQDiq+upn3IzZegye/dej3vcRTIVkl5evk12eKUi/j2NCFQ8ICIA3YaGOCIpD9QiX14oyP8l/uN/nySgAzF5zbjOz0Q==",
-  "fecha": "2026-11-30T16:34:59.666Z"
+  "salt": "2DuZ5hlsMy2Hh4UslgbdDQ==",
+  "iv": "QVmKEv8cSgkOpWeF",
+  "llave": "Ne7LH9nkjhBeTN6bHsyM3xLhdeXvSFgPO3/D4gx/k1LuwsHLH/ioo5daN5aM5dr9klxolEioGAgOpu6wMOa3/xo8rc59RhgJcSycK1AofongHMZxwnhGxhkXOkalHZ+yeeCq4kiaM7gLeIaiYw==",
+  "datosIv": "TCTe18jt2G5AJ6kk",
+  "datosClave": "ryAmeCRThpHTLf1MvUBa0vL0h7u8dfKmDoHg6KFwLvWxGELctm7KgN5vSDGd/s3P",
+  "fecha": "2026-12-04T02:26:12.402Z"
 }
