@@ -58,6 +58,13 @@
         <label class="campo">Repite la contraseña
           <input type="password" id="conf-pass2" autocomplete="new-password" required>
         </label>
+        <div id="conf-anterior" class="formulario" hidden>
+          <label class="campo">Contraseña anterior
+            <small>Con ella se recupera el registro de ventas y gastos.</small>
+            <input type="password" id="conf-pass-anterior" autocomplete="off">
+          </label>
+          <label class="casilla"><input type="checkbox" id="conf-olvide"> No la recuerdo (empezar un registro nuevo; lo anterior ya no se podrá leer)</label>
+        </div>
         <button class="boton" id="conf-boton">Guardar y entrar</button>
         <p class="error" id="conf-error"></p>
         <button type="button" class="enlace" id="ir-entrar" hidden>Volver a entrar con contraseña</button>
@@ -78,14 +85,90 @@
 
   <!-- Pestañas -->
   <nav class="pestanas" id="pestanas">
-    <button data-tab="disponibilidad" class="activa">✅ Hoy</button>
-    <button data-tab="menu">📋 Menú</button>
-    <button data-tab="negocio">🏪 Negocio</button>
+    <button data-tab="ventas"><i>💰</i>Ventas</button>
+    <button data-tab="gastos"><i>🛒</i>Compras</button>
+    <button data-tab="semana"><i>📊</i>Semana</button>
+    <button data-tab="disponibilidad"><i>✅</i>Agotados</button>
+    <button data-tab="menu"><i>📋</i>Menú</button>
+    <button data-tab="negocio"><i>🏪</i>Negocio</button>
   </nav>
 
   <main>
+    <!-- ===== Pestaña: ventas del día (caja.js) ===== -->
+    <section class="tab" id="tab-ventas">
+      <div class="caja-bloqueo" hidden></div>
+      <div class="caja-contenido">
+        <div class="barra-fecha" data-barra-fecha></div>
+        <div class="corte" id="corte-dia"></div>
+        <h2 class="titulo">Nuevo pedido</h2>
+        <p class="ayuda">Toca lo que se vendió; abajo aparece la cuenta para registrarla.</p>
+        <input type="search" class="buscador" id="buscar-venta" placeholder="🔍 Buscar en el menú...">
+        <div id="productos-venta"></div>
+        <h2 class="titulo">Pedidos del día</h2>
+        <div id="lista-ventas"></div>
+      </div>
+    </section>
+
+    <!-- ===== Pestaña: compras y gastos (caja.js) ===== -->
+    <section class="tab" id="tab-gastos">
+      <div class="caja-bloqueo" hidden></div>
+      <div class="caja-contenido">
+        <div class="barra-fecha" data-barra-fecha></div>
+        <div class="corte" id="corte-gastos"></div>
+        <form class="tarjeta formulario" id="form-gasto" autocomplete="off">
+          <h3 id="gasto-titulo">Anotar una compra</h3>
+          <div class="frecuentes" id="gastos-frecuentes"></div>
+          <div class="dos dos-fijo">
+            <label class="campo">¿Qué se compró?
+              <input id="gasto-concepto" list="conceptos-gasto" maxlength="60" placeholder="Ej. Bolillo, jamón, vasos" required>
+            </label>
+            <label class="campo">¿Cuánto costó?
+              <div class="precio-entrada" data-signo="$"><input class="entrada" id="gasto-monto" type="number" inputmode="decimal" min="0" step="0.5" required></div>
+            </label>
+          </div>
+          <datalist id="conceptos-gasto"></datalist>
+          <div class="campo">Tipo de gasto
+            <div class="chips-elegir" id="gasto-categorias"></div>
+          </div>
+          <label class="campo">Nota <small>(opcional) Ej. dónde se compró</small>
+            <input id="gasto-nota" maxlength="100">
+          </label>
+          <div class="botones-fila">
+            <button type="button" class="boton boton-claro" id="gasto-cancelar" hidden>Cancelar</button>
+            <button type="button" class="boton boton-peligro" id="gasto-borrar" hidden>🗑️ Borrar</button>
+            <button class="boton" id="gasto-guardar">＋ Anotar compra</button>
+          </div>
+        </form>
+        <h2 class="titulo">Compras del día</h2>
+        <div id="lista-gastos"></div>
+      </div>
+    </section>
+
+    <!-- ===== Pestaña: resumen semanal (caja.js) ===== -->
+    <section class="tab" id="tab-semana">
+      <div class="caja-bloqueo" hidden></div>
+      <div class="caja-contenido">
+        <div class="barra-fecha" id="barra-semana"></div>
+        <div class="tarjeta tabla-tarjeta" id="area-imprimir">
+          <h2 class="tabla-titulo" id="semana-titulo"></h2>
+          <div class="tabla-scroll"><table class="tabla-semana" id="tabla-semana"></table></div>
+          <p class="ayuda tabla-nota">Toca un día para ver sus pedidos y compras.</p>
+        </div>
+        <div class="botones-fila exportar">
+          <button class="boton boton-claro chico" id="copiar-semana">📋 Copiar para WhatsApp</button>
+          <button class="boton boton-claro chico" id="excel-semana">⬇️ Descargar Excel</button>
+          <button class="boton boton-claro chico" id="imprimir-semana">🖨️ Imprimir / PDF</button>
+        </div>
+        <div class="tarjetas-datos" id="datos-semana"></div>
+        <h2 class="titulo" id="mes-titulo"></h2>
+        <div class="tarjeta tabla-tarjeta">
+          <div class="tabla-scroll"><table class="tabla-semana tabla-mes" id="tabla-mes"></table></div>
+        </div>
+      </div>
+    </section>
+
     <!-- ===== Pestaña: disponibilidad rápida ===== -->
-    <section class="tab activa" id="tab-disponibilidad">
+    <section class="tab" id="tab-disponibilidad">
       <div class="resumen" id="resumen-agotados"></div>
       <input type="search" class="buscador" id="buscar-disp" placeholder="🔍 Buscar platillo o ingrediente...">
       <h2 class="titulo">Platillos y bebidas</h2>
@@ -133,6 +216,53 @@
     </div>
   </div>
 
+  <!-- ===== Cuenta del pedido (ventas) ===== -->
+  <div class="barra-cuenta" id="barra-cuenta">
+    <button type="button" class="barra-cuenta-info" id="abrir-cuenta">
+      <span class="barra-cuenta-num" id="cuenta-num">0</span>
+      <span id="cuenta-resumen">Pedido nuevo</span>
+    </button>
+    <button type="button" class="boton chico" id="cobrar">Cobrar <b id="cuenta-total">$0</b></button>
+  </div>
+
+  <div class="capa" id="capa-cuenta" aria-hidden="true">
+    <div class="hoja hoja-media">
+      <div class="hoja-encabezado">
+        <button class="icono" id="cuenta-cerrar" aria-label="Cerrar">✕</button>
+        <h2 id="cuenta-titulo">Pedido nuevo</h2>
+      </div>
+      <div class="hoja-cuerpo" id="cuenta-cuerpo"></div>
+      <div class="hoja-pie">
+        <button class="boton boton-peligro" id="cuenta-borrar" hidden>🗑️</button>
+        <button class="boton boton-grande" id="cuenta-registrar">Registrar venta</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Elegir tamaño / extras al vender ===== -->
+  <div class="capa capa-centro" id="capa-elegir" aria-hidden="true">
+    <div class="dialogo dialogo-elegir">
+      <h3 id="elegir-titulo"></h3>
+      <div id="elegir-cuerpo"></div>
+      <div class="dialogo-botones">
+        <button class="boton boton-claro" id="elegir-no">Cancelar</button>
+        <button class="boton" id="elegir-si">Agregar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Detalle de un día (desde la tabla semanal) ===== -->
+  <div class="capa" id="capa-dia" aria-hidden="true">
+    <div class="hoja hoja-media">
+      <div class="hoja-encabezado">
+        <button class="icono" id="dia-cerrar" aria-label="Cerrar">✕</button>
+        <h2 id="dia-titulo"></h2>
+        <button class="boton chico boton-claro" id="dia-ir">Ir a ese día</button>
+      </div>
+      <div class="hoja-cuerpo" id="dia-cuerpo"></div>
+    </div>
+  </div>
+
   <!-- ===== Ventana de confirmación ===== -->
   <div class="capa capa-centro" id="confirmar" aria-hidden="true">
     <div class="dialogo">
@@ -155,5 +285,6 @@
   <!-- Lo publicado actualmente (el panel parte de aquí) -->
   <script src="../datos.js"></script>
   <script src="admin.js"></script>
+  <script src="caja.js"></script>
 </body>
 </html>

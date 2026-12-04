@@ -28,9 +28,16 @@ button, input, select, textarea { font: inherit; color: inherit; }
   position: sticky; top: 0; z-index: 20; display: flex;
   background: var(--papel); border-bottom: 1px solid var(--borde); box-shadow: 0 2px 8px rgba(0,0,0,0.04);
 }
+.pestanas { overflow-x: auto; scrollbar-width: none; }
 .pestanas button {
-  flex: 1; border: none; background: none; padding: 0.85rem 0.4rem; cursor: pointer;
+  flex: 1; border: none; background: none; padding: 0.5rem 0.25rem 0.45rem; cursor: pointer; min-width: 58px;
   font-weight: 800; color: var(--cafe-suave); border-bottom: 3px solid transparent;
+  display: flex; flex-direction: column; align-items: center; gap: 0.1rem; font-size: 0.74rem; white-space: nowrap;
+}
+.pestanas button i { font-style: normal; font-size: 1.2rem; line-height: 1.1; }
+@media (min-width: 640px) {
+  .pestanas button { flex-direction: row; justify-content: center; gap: 0.35rem; font-size: 0.9rem; padding: 0.85rem 0.4rem; }
+  .pestanas button i { font-size: 1rem; }
 }
 .pestanas button.activa { color: var(--terracota-oscuro); border-bottom-color: var(--terracota); }
 
@@ -182,9 +189,9 @@ main { max-width: 760px; margin: 0 auto; padding: 1rem; }
   max-width: 760px; margin: 0 auto;
   display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap;
   background: var(--cafe); color: #fff; padding: 0.65rem 0.8rem; border-radius: 16px; box-shadow: 0 8px 30px rgba(0,0,0,0.25);
-  transform: translateY(150%); transition: transform 0.25s;
+  transform: translateY(150%); visibility: hidden; transition: transform 0.25s, visibility 0.25s;
 }
-.barra-cambios.visible { transform: none; }
+.barra-cambios.visible { transform: none; visibility: visible; }
 .barra-cambios span { font-weight: 800; font-size: 0.9rem; }
 .barra-botones { display: flex; gap: 0.4rem; }
 .barra-cambios .boton-claro { background: transparent; color: #fff; border-color: rgba(255,255,255,0.35); }
@@ -275,3 +282,200 @@ button.ver-sitio { border: none; background: none; cursor: pointer; font: inheri
 
 /* Sin sesión: solo se ve la pantalla de acceso */
 body.bloqueado > :not(#acceso):not(.capa):not(.aviso):not(script) { display: none !important; }
+
+/* =====================================================================
+   CAJA: ventas, compras y semana
+   ===================================================================== */
+body[data-tab="ventas"] .barra-cambios, body[data-tab="gastos"] .barra-cambios, body[data-tab="semana"] .barra-cambios { display: none; }
+body.con-cuenta { padding-bottom: 7rem; }
+
+/* Barra de fecha */
+.barra-fecha {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.3rem;
+  background: var(--papel); border: 1px solid var(--borde); border-radius: var(--radio); padding: 0.45rem 0.5rem; margin-bottom: 0.8rem;
+}
+.barra-fecha .flecha { font-size: 0.9rem; color: var(--terracota); }
+.fecha-centro { position: relative; text-align: center; display: grid; cursor: pointer; }
+.fecha-centro strong { font-family: "Alegreya", Georgia, serif; font-size: 1.2rem; color: var(--cafe); line-height: 1.15; }
+.fecha-centro small { font-size: 0.75rem; font-weight: 800; color: var(--verde); text-transform: uppercase; letter-spacing: 0.08em; }
+.fecha-centro .otro-dia { color: var(--terracota); }
+.fecha-centro input[type="date"] { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
+.fecha-centro input[type="date"]::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; }
+.fecha-pie { grid-column: 1 / -1; display: flex; justify-content: center; gap: 0.6rem; flex-wrap: wrap; }
+.enlace-hoy { border: none; background: #fbe9dc; color: var(--terracota-oscuro); font-weight: 800; font-size: 0.78rem; padding: 0.2rem 0.7rem; border-radius: 999px; cursor: pointer; }
+.nube { border: none; background: #eef5ec; color: var(--verde); font-weight: 700; font-size: 0.75rem; padding: 0.2rem 0.7rem; border-radius: 999px; cursor: pointer; }
+.nube-pendiente, .nube-guardando, .nube-cargando { background: #f6ecdc; color: var(--cafe-suave); }
+.nube-sinred { background: #fdf0d8; color: #8a5a00; }
+.nube-error { background: #fbe4e1; color: var(--rojo); }
+
+/* Corte del día */
+.corte {
+  background: var(--cafe); color: #fff; border-radius: 18px; padding: 1rem 1.1rem; display: grid; gap: 0.7rem;
+  box-shadow: var(--sombra);
+}
+.corte-principal { display: grid; text-align: center; }
+.corte-etiqueta { font-size: 0.75rem; letter-spacing: 0.15em; text-transform: uppercase; opacity: 0.8; font-weight: 800; }
+.corte-total { font-family: "Alegreya", Georgia, serif; font-size: 2.6rem; line-height: 1.05; color: #ffd9b0; }
+.corte-total.gasto { color: #ffe3a3; }
+.corte-sub { font-size: 0.85rem; opacity: 0.85; }
+.corte-pagos { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem; }
+.corte-pagos span { background: rgba(255,255,255,0.1); border-radius: 10px; padding: 0.3rem 0.7rem; display: grid; text-align: center; font-weight: 800; }
+.corte-pagos small { font-size: 0.68rem; opacity: 0.75; font-weight: 700; }
+.corte-balance { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem 1rem; font-size: 0.88rem; border-top: 1px solid rgba(255,255,255,0.15); padding-top: 0.6rem; }
+.corte-balance .positivo b { color: #a8e6a0; }
+.corte-balance .negativo b { color: #ffb3a8; }
+.corte-top { font-size: 0.82rem; text-align: center; opacity: 0.9; }
+.corte-mini { background: var(--papel); color: var(--cafe); border: 1px solid var(--borde); box-shadow: none; }
+.corte-mini .corte-balance { border: none; padding: 0; font-size: 0.95rem; }
+.corte-mini .positivo b { color: var(--verde); }
+.corte-mini .negativo b { color: var(--rojo); }
+
+/* Productos para vender */
+.grupo-productos h3 { font-family: "Nunito"; text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.75rem; color: var(--cafe-suave); margin: 0.9rem 0 0.4rem; }
+.productos { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 0.5rem; }
+.producto {
+  position: relative; display: grid; gap: 0.15rem; align-content: center; text-align: left; min-height: 64px;
+  background: #fff; border: 1.5px solid var(--borde); border-radius: 12px; padding: 0.55rem 0.7rem; cursor: pointer;
+  transition: transform 0.08s, border-color 0.15s;
+}
+.producto:hover { border-color: var(--terracota); }
+.producto:active { transform: scale(0.96); background: #fbe9dc; }
+.producto-nombre { font-weight: 800; font-size: 0.9rem; line-height: 1.2; }
+.producto-precio { font-size: 0.8rem; color: var(--terracota-oscuro); font-weight: 700; }
+.producto.agotado { opacity: 0.55; }
+.producto.agotado .producto-precio { color: var(--rojo); }
+.producto-otro { border-style: dashed; background: var(--papel); }
+.burbuja {
+  position: absolute; top: -7px; right: -7px; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 999px;
+  background: var(--terracota); color: #fff; font-weight: 800; font-size: 0.8rem; display: grid; place-items: center;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+}
+
+/* Listas de pedidos y compras */
+.fila-registro { width: 100%; text-align: left; cursor: pointer; font: inherit; color: inherit; }
+.fila-registro:hover { border-color: var(--terracota); }
+.fila-registro.editando { border-color: var(--terracota); box-shadow: 0 0 0 2px var(--terracota); }
+.fila .num { flex: none; min-width: 34px; text-align: center; font-weight: 800; color: var(--cafe-suave); font-size: 0.85rem; }
+.monto { font-weight: 800; font-size: 1.05rem; color: var(--verde); white-space: nowrap; }
+.monto.gasto { color: var(--terracota-oscuro); }
+.total-lista { display: flex; justify-content: space-between; align-items: baseline; padding: 0.6rem 0.9rem; font-weight: 800; border-top: 2px solid var(--cafe); margin-top: 0.3rem; }
+.total-lista strong { font-size: 1.25rem; }
+
+/* Barra de la cuenta (abajo) */
+.barra-cuenta {
+  position: fixed; left: 0.6rem; right: 0.6rem; bottom: 0.6rem; z-index: 30; max-width: 760px; margin: 0 auto;
+  display: flex; align-items: center; gap: 0.6rem; background: var(--cafe); color: #fff;
+  padding: 0.55rem 0.6rem 0.55rem 0.7rem; border-radius: 16px; box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+  transform: translateY(160%); visibility: hidden; transition: transform 0.25s, visibility 0.25s;
+}
+.barra-cuenta.visible { transform: none; visibility: visible; }
+.barra-cuenta.salto { animation: salto 0.3s; }
+@keyframes salto { 40% { transform: translateY(-6px); } }
+.barra-cuenta-info { flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.55rem; border: none; background: none; color: #fff; cursor: pointer; text-align: left; font: inherit; }
+.barra-cuenta-info #cuenta-resumen { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; font-size: 0.88rem; opacity: 0.9; }
+.barra-cuenta-num { flex: none; background: var(--naranja); color: var(--cafe); font-weight: 800; min-width: 28px; height: 28px; border-radius: 999px; display: grid; place-items: center; }
+.barra-cuenta .boton { background: var(--naranja); color: var(--cafe); white-space: nowrap; }
+.barra-cuenta .boton:hover { background: #f0a85a; }
+
+/* Hoja de la cuenta */
+.hoja-media { height: auto; max-height: 92vh; }
+.hoja-pie { display: flex; gap: 0.5rem; padding: 0.7rem 0.9rem; background: var(--papel); border-top: 1px solid var(--borde); }
+.hoja-pie .boton-grande { flex: 1; padding: 0.85rem 1rem; font-size: 1.02rem; }
+.aviso-fecha { background: #fdf0d8; color: #6b4a00; border-radius: 10px; padding: 0.5rem 0.8rem; font-size: 0.88rem; }
+.lineas { display: grid; gap: 0.45rem; }
+.linea { display: grid; grid-template-columns: 1fr auto auto; gap: 0.6rem; align-items: center; background: #fff; border: 1px solid var(--borde); border-radius: 12px; padding: 0.55rem 0.7rem; }
+.linea-texto { display: grid; gap: 0.15rem; min-width: 0; }
+.linea-texto b { font-size: 0.92rem; line-height: 1.2; }
+.precio-mini { font-size: 0.8rem; color: var(--cafe-suave); font-weight: 700; display: flex; align-items: center; gap: 0.2rem; }
+.precio-mini input { width: 64px; padding: 0.15rem 0.35rem; border: 1px solid var(--borde); border-radius: 6px; background: var(--papel); }
+.linea-sub { font-weight: 800; min-width: 56px; text-align: right; }
+.cantidad { display: flex; align-items: center; gap: 0.15rem; background: var(--papel); border: 1px solid var(--borde); border-radius: 999px; padding: 0.15rem; }
+.cantidad button { width: 32px; height: 32px; border-radius: 50%; border: none; background: #fff; cursor: pointer; font-weight: 800; font-size: 1.05rem; color: var(--terracota-oscuro); box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+.cantidad span { min-width: 22px; text-align: center; font-weight: 800; }
+.total-cuenta { display: flex; justify-content: space-between; align-items: baseline; font-weight: 800; font-size: 1.1rem; padding: 0.2rem 0.3rem; }
+.total-cuenta strong { font-family: "Alegreya", Georgia, serif; font-size: 2rem; color: var(--terracota-oscuro); }
+.chips-elegir { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.chips-elegir button { border: 1.5px solid var(--borde); background: #fff; border-radius: 999px; padding: 0.45rem 0.9rem; font-weight: 800; cursor: pointer; font-size: 0.88rem; }
+.chips-elegir button.elegido { background: var(--cafe); border-color: var(--cafe); color: #fff; }
+.dos-fijo { grid-template-columns: 1fr 1fr !important; }
+
+/* Ventanita para elegir tamaño/extras */
+.dialogo-elegir { text-align: left; display: grid; gap: 0.8rem; max-height: 90vh; overflow-y: auto; }
+.dialogo-elegir h3 { text-align: center; }
+.dialogo-elegir .dialogo-botones { margin-top: 0.2rem; }
+.elegir-grupo { display: grid; gap: 0.3rem; }
+.elegir-grupo-nombre { font-weight: 800; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--cafe-suave); }
+.elegir-opcion { display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0.7rem; background: #fff; border: 1.5px solid var(--borde); border-radius: 10px; cursor: pointer; }
+.elegir-opcion:has(input:checked) { border-color: var(--terracota); background: #fdf3ea; }
+.elegir-opcion input { width: 18px; height: 18px; accent-color: var(--terracota); }
+.elegir-opcion span { flex: 1; }
+.elegir-opcion.agotada { opacity: 0.5; }
+.elegir-cantidad { display: flex; justify-content: space-between; align-items: center; font-weight: 800; }
+
+/* Compras */
+#form-gasto { margin-top: 1rem; }
+.frecuentes { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
+.frecuentes:empty { display: none; }
+.frecuentes-titulo { font-size: 0.78rem; font-weight: 800; color: var(--cafe-suave); margin-right: 0.2rem; }
+.chip-frecuente { border: 1px solid var(--borde); background: #fff; border-radius: 999px; padding: 0.25rem 0.7rem; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
+.chip-frecuente:hover { border-color: var(--terracota); }
+.botones-fila { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.botones-fila #gasto-guardar { flex: 1; }
+
+/* Tabla semanal (como la del cuaderno) */
+.tabla-tarjeta { padding: 1rem 0.8rem; }
+.tabla-titulo { font-family: "Nunito"; font-weight: 800; font-size: 1.3rem; color: #555; margin: 0.2rem 0.2rem 0.9rem; }
+.tabla-scroll { overflow-x: auto; }
+.tabla-semana { width: 100%; border-collapse: collapse; font-size: 0.98rem; color: #4a4a4a; background: #fff; }
+.tabla-semana th, .tabla-semana td { border: 1.5px solid #222; padding: 0.5rem 0.6rem; text-align: center; white-space: nowrap; }
+.tabla-semana thead th { background: #f0c64a; font-weight: 800; color: #4a4a4a; }
+.tabla-semana tbody tr:nth-child(odd) { background: #fdfdf2; }
+.tabla-semana tbody tr { cursor: pointer; }
+.tabla-semana tbody tr:hover td { background: #fbf1d6; }
+.tabla-semana tbody tr.es-hoy td { font-weight: 800; }
+.tabla-semana tfoot td { background: #e8f4e6; font-weight: 800; }
+.tabla-semana td.negativo { color: var(--rojo); }
+.tabla-semana td.futuro { color: #b9ad9c; }
+.fila-futuro { cursor: default !important; }
+.etiqueta-hoy { font-size: 0.65rem; background: var(--verde); color: #fff; border-radius: 6px; padding: 0.05rem 0.35rem; vertical-align: middle; text-transform: uppercase; }
+.tabla-nota { margin: 0.6rem 0.2rem 0; font-size: 0.78rem; }
+.exportar { margin: 0.8rem 0; justify-content: center; }
+.tarjetas-datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0.8rem; }
+.dato h3 { font-size: 1.1rem; color: var(--terracota-oscuro); margin-bottom: 0.5rem; }
+.lista-datos { list-style: none; display: grid; gap: 0.35rem; }
+.lista-datos li { display: flex; align-items: baseline; gap: 0.5rem; border-bottom: 1px dashed var(--borde); padding-bottom: 0.3rem; }
+.lista-datos li span:first-child { flex: 1; color: var(--cafe-suave); font-size: 0.9rem; }
+.lista-datos small { color: var(--cafe-suave); font-weight: 700; min-width: 2.6rem; text-align: right; }
+.lista-datos .negativo { color: var(--rojo); }
+.sube, .baja { font-size: 0.78rem; font-weight: 800; min-width: 3.4rem; text-align: right; }
+.sube { color: var(--verde); }
+.baja { color: var(--rojo); }
+.ranking { list-style: none; display: grid; gap: 0.4rem; counter-reset: r; }
+.ranking li { display: grid; grid-template-columns: 1.2rem 1fr 70px auto auto; gap: 0.45rem; align-items: center; font-size: 0.88rem; counter-increment: r; }
+.ranking li::before { content: counter(r); font-weight: 800; color: var(--cafe-suave); }
+.ranking-nombre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.ranking-barra { height: 8px; background: #f3e7d5; border-radius: 999px; overflow: hidden; }
+.ranking-barra i { display: block; height: 100%; background: var(--terracota); border-radius: 999px; }
+.ranking small { color: var(--cafe-suave); font-weight: 700; min-width: 3.6rem; text-align: right; }
+.sub-detalle { font-size: 1.05rem; color: var(--terracota-oscuro); }
+.bloqueo-caja { text-align: center; display: grid; gap: 0.6rem; justify-items: center; padding: 1.6rem 1rem; }
+
+@media (max-width: 420px) {
+  .tabla-semana { font-size: 0.86rem; }
+  .tabla-semana th, .tabla-semana td { padding: 0.45rem 0.3rem; }
+  .productos { grid-template-columns: 1fr 1fr; }
+  .corte-total { font-size: 2.2rem; }
+  .linea { grid-template-columns: 1fr auto; }
+  .linea-sub { grid-column: 2; grid-row: 1; }
+  .linea .cantidad { grid-column: 1 / -1; justify-self: start; }
+}
+
+/* Imprimir / guardar como PDF: solo la tabla de la semana */
+@media print {
+  body { background: #fff; padding: 0; }
+  body * { visibility: hidden; }
+  #area-imprimir, #area-imprimir * { visibility: visible; }
+  #area-imprimir { position: absolute; left: 0; top: 0; width: 100%; border: none; background: #fff; }
+  .tabla-nota { display: none; }
+  .tabla-semana th, .tabla-semana td { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

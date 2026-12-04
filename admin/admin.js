@@ -107,6 +107,8 @@ function mostrarTab(tab) {
   document.querySelectorAll("#pestanas button").forEach((x) => x.classList.toggle("activa", x.dataset.tab === tab));
   document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("activa", x.id === "tab-" + tab));
   if (tab === "negocio") renderNegocio();
+  document.body.dataset.tab = tab;
+  if (typeof cajaMostrarTab === "function") cajaMostrarTab(tab);
   sessionStorage.setItem("tab-admin", tab);
   scrollTo(0, 0);
 }
@@ -758,7 +760,7 @@ document.addEventListener("keydown", (e) => {
 renderBarra();
 renderDisponibilidad();
 renderMenu();
-mostrarTab(sessionStorage.getItem("tab-admin") || "disponibilidad");
+mostrarTab(sessionStorage.getItem("tab-admin") || "ventas");
 
 
 // =====================================================================
@@ -769,11 +771,17 @@ mostrarTab(sessionStorage.getItem("tab-admin") || "disponibilidad");
 //  - La clave de cifrado sale de la contraseña con PBKDF2-SHA256 (600 000 vueltas),
 //    así que sin la contraseña la llave no sirve de nada.
 //  - Con la llave descifrada, el panel escribe datos.js y sube fotos con la API de GitHub.
+//  - Ventas y gastos se cifran con una "clave de datos" aparte (AES-256 al azar).
+//    Esa clave también va en llave.json, cifrada con la misma contraseña, así que
+//    cambiar la contraseña o la llave de GitHub no hace perder el registro.
 // =====================================================================
 const REPO = "OscarLupercio/catorce81", RAMA = "main", VUELTAS = 600000;
 const API = `https://api.github.com/repos/${REPO}/contents/`;
 const SESION = "catorce81-sesion";
+const SESION_DATOS = "catorce81-clave-datos";
 let TOKEN = null, SHA_DATOS = null;
+let CLAVE_DATOS_B64 = null;   // clave de datos (ventas) en base64, solo en memoria / sesión
+let CLAVE_PENDIENTE = null;   // clave de datos descifrada en un intento de entrada con llave vencida
 
 // --- base64 con UTF-8 (acentos, emojis) ---
 function bytesAB64(bytes) {
@@ -791,16 +799,47 @@ async function derivarClave(pass, salt, vueltas) {
   return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: vueltas, hash: "SHA-256" },
     base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
 }
-async function cifrarLlave(token, pass) {
+// Cifra la llave de GitHub y la clave de datos (si no se da, se crea una nueva al azar)
+async function cifrarLlave(token, pass, claveDatosB64 = null) {
   const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const ivDatos = crypto.getRandomValues(new Uint8Array(12));
+  const datos = claveDatosB64 ? b64ABytes(claveDatosB64) : crypto.getRandomValues(new Uint8Array(32));
   const clave = await derivarClave(pass, salt, VUELTAS);
   const cifrado = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, clave, new TextEncoder().encode(token));
-  return { version: 1, vueltas: VUELTAS, salt: bytesAB64(salt), iv: bytesAB64(iv), llave: bytesAB64(new Uint8Array(cifrado)), fecha: new Date().toISOString() };
+  const datosCifrados = await crypto.subtle.encrypt({ name: "AES-GCM", iv: ivDatos }, clave, datos);
+  return {
+    version: 2, vueltas: VUELTAS, salt: bytesAB64(salt), iv: bytesAB64(iv), llave: bytesAB64(new Uint8Array(cifrado)),
+    datosIv: bytesAB64(ivDatos), datosClave: bytesAB64(new Uint8Array(datosCifrados)), fecha: new Date().toISOString(),
+  };
 }
+// Devuelve { token, claveDatosB64 } (claveDatosB64 es null si llave.json es del formato viejo)
 async function descifrarLlave(guardada, pass) {
   const clave = await derivarClave(pass, b64ABytes(guardada.salt), guardada.vueltas);
   const plano = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64ABytes(guardada.iv) }, clave, b64ABytes(guardada.llave));
-  return new TextDecoder().decode(plano); // si la contraseña es incorrecta, decrypt lanza error
+  let claveDatosB64 = null; // si la contraseña es incorrecta, decrypt lanza error
+  if (guardada.datosClave) {
+    const d = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64ABytes(guardada.datosIv) }, clave, b64ABytes(guardada.datosClave));
+    claveDatosB64 = bytesAB64(new Uint8Array(d));
+  }
+  return { token: new TextDecoder().decode(plano), claveDatosB64 };
+}
+// Solo la clave de datos (para conservar las ventas al configurar una llave nueva)
+async function descifrarClaveDatos(guardada, pass) {
+  const clave = await derivarClave(pass, b64ABytes(guardada.salt), guardada.vueltas);
+  const d = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64ABytes(guardada.datosIv) }, clave, b64ABytes(guardada.datosClave));
+  return bytesAB64(new Uint8Array(d));
+}
+function usarClaveDatos(b64, recordar = false) {
+  CLAVE_DATOS_B64 = b64;
+  if (!b64) return;
+  sessionStorage.setItem(SESION_DATOS, b64);
+  if (recordar) {
+    try {
+      const r = JSON.parse(localStorage.getItem(SESION));
+      if (r) localStorage.setItem(SESION, JSON.stringify({ ...r, claveDatos: b64 }));
+    } catch {}
+  }
+  if (typeof cajaClaveLista === "function") cajaClaveLista(b64);
 }
 
 // --- API de GitHub ---
@@ -847,15 +886,16 @@ async function iniciarAcceso() {
   catch (e) { if (e.status !== 404) return pantalla("sin-red"); }
 
   // ¿Sesión abierta en esta pestaña o recordada en el dispositivo?
-  let token = sessionStorage.getItem(SESION);
+  let token = sessionStorage.getItem(SESION), claveDatos = sessionStorage.getItem(SESION_DATOS);
   if (!token) {
     try {
       const r = JSON.parse(localStorage.getItem(SESION));
-      if (r && r.vence > Date.now()) token = r.token; else localStorage.removeItem(SESION);
+      if (r && r.vence > Date.now()) { token = r.token; claveDatos = r.claveDatos || null; }
+      else localStorage.removeItem(SESION);
     } catch {}
   }
   if (token && LLAVE_GUARDADA) {
-    try { return await entrarConToken(token); } catch { cerrarSesionLocal(); }
+    try { await entrarConToken(token); usarClaveDatos(claveDatos); return; } catch { cerrarSesionLocal(); }
   }
   pantalla(LLAVE_GUARDADA ? "entrar" : "configurar");
 }
@@ -878,8 +918,10 @@ async function entrarConToken(token) {
 
 function cerrarSesionLocal() {
   sessionStorage.removeItem(SESION);
+  sessionStorage.removeItem(SESION_DATOS);
   localStorage.removeItem(SESION);
   TOKEN = null;
+  CLAVE_DATOS_B64 = null;
 }
 
 $("form-entrar").addEventListener("submit", async (e) => {
@@ -887,11 +929,25 @@ $("form-entrar").addEventListener("submit", async (e) => {
   $("entrar-error").textContent = "";
   $("entrar-boton").disabled = true; $("entrar-boton").textContent = "Entrando…";
   try {
-    let token;
-    try { token = await descifrarLlave(LLAVE_GUARDADA, $("entrar-pass").value); }
+    const pass = $("entrar-pass").value;
+    let token, claveDatosB64;
+    try { ({ token, claveDatosB64 } = await descifrarLlave(LLAVE_GUARDADA, pass)); }
     catch { throw Object.assign(new Error(), { mensaje: "Contraseña incorrecta." }); }
+    CLAVE_PENDIENTE = claveDatosB64;
     await entrarConToken(token);
-    if ($("entrar-recordar").checked) localStorage.setItem(SESION, JSON.stringify({ token, vence: Date.now() + 30 * 864e5 }));
+    CLAVE_PENDIENTE = null;
+    // llave.json del formato viejo: se le agrega la clave de datos para ventas y gastos
+    if (!claveDatosB64) {
+      try {
+        const nueva = await cifrarLlave(token, pass);
+        await escribir("admin/llave.json", textoAB64(JSON.stringify(nueva, null, 2) + "\n"), "Panel: prepara el cifrado de ventas", await shaDe("admin/llave.json"));
+        LLAVE_GUARDADA = nueva;
+        ({ claveDatosB64 } = await descifrarLlave(nueva, pass));
+      } catch (e) { console.error("Clave de datos:", e); }
+    }
+    const recordar = $("entrar-recordar").checked;
+    if (recordar) localStorage.setItem(SESION, JSON.stringify({ token, vence: Date.now() + 30 * 864e5 }));
+    usarClaveDatos(claveDatosB64, recordar);
     $("entrar-pass").value = "";
   } catch (err) {
     $("entrar-error").textContent = err.mensaje || mensajeError(err);
@@ -909,16 +965,31 @@ $("form-configurar").addEventListener("submit", async (e) => {
   if (!token.startsWith("github_pat_")) return error("Esa no es una llave detallada de GitHub (fine-grained). Debe empezar con «github_pat_».");
   if (pass.length < 10) return error("La contraseña debe tener al menos 10 caracteres.");
   if (pass !== pass2) return error("Las contraseñas no coinciden.");
+  // Conservar la clave de las ventas: de la sesión, de un intento de entrada o de una contraseña
+  let claveDatos = CLAVE_DATOS_B64 || CLAVE_PENDIENTE;
+  if (!claveDatos && LLAVE_GUARDADA?.datosClave && !$("conf-olvide").checked) {
+    for (const p of [pass, $("conf-pass-anterior").value].filter(Boolean)) {
+      try { claveDatos = await descifrarClaveDatos(LLAVE_GUARDADA, p); break; } catch {}
+    }
+    if (!claveDatos) {
+      $("conf-anterior").hidden = false;
+      return error($("conf-pass-anterior").value
+        ? "La contraseña anterior no es correcta."
+        : "Para no perder el registro de ventas, escribe también la contraseña anterior.");
+    }
+  }
   $("conf-boton").disabled = true; $("conf-boton").textContent = "Comprobando la llave…";
   try {
     await gh("datos.js", { token }); // ¿la llave sirve y ve el repositorio?
     $("conf-boton").textContent = "Cifrando…";
-    const cifrada = await cifrarLlave(token, pass);
+    const cifrada = await cifrarLlave(token, pass, claveDatos);
     const sha = await gh("admin/llave.json", { token }).then((r) => r.sha).catch((x) => { if (x.status === 404) return null; throw x; });
     await escribir("admin/llave.json", textoAB64(JSON.stringify(cifrada, null, 2) + "\n"), "Panel: configura el acceso seguro", sha, token);
     LLAVE_GUARDADA = cifrada;
-    $("conf-llave").value = $("conf-pass").value = $("conf-pass2").value = "";
+    $("conf-llave").value = $("conf-pass").value = $("conf-pass2").value = $("conf-pass-anterior").value = "";
+    $("conf-anterior").hidden = true;
     await entrarConToken(token);
+    usarClaveDatos((await descifrarLlave(cifrada, pass)).claveDatosB64);
     alerta("¡Acceso configurado!", "Desde ahora se entra al panel con la contraseña que elegiste, desde cualquier celular o computadora.", "🔒");
   } catch (err) {
     console.error("Configurar acceso:", err);
@@ -934,6 +1005,7 @@ $("ir-configurar").addEventListener("click", () => pantalla("configurar"));
 $("ir-entrar").addEventListener("click", () => pantalla("entrar"));
 $("salir").addEventListener("click", async () => {
   if (hayCambios() && !(await dialogo({ icono: "🚪", titulo: "¿Salir del panel?", texto: "Tus cambios sin publicar se quedan guardados en este dispositivo.", si: "Salir" }))) return;
+  if (typeof cajaAntesDeSalir === "function" && !(await cajaAntesDeSalir())) return;
   cerrarSesionLocal();
   location.reload();
 });
@@ -942,11 +1014,14 @@ async function cambiarContrasena() {
   const pass = $("nueva-pass").value, pass2 = $("nueva-pass2").value;
   if (pass.length < 10) return alerta("Contraseña muy corta", "Debe tener al menos 10 caracteres.", "✏️");
   if (pass !== pass2) return alerta("No coinciden", "Escribe la misma contraseña en los dos campos.", "✏️");
+  if (LLAVE_GUARDADA?.datosClave && !CLAVE_DATOS_B64)
+    return alerta("Primero entra con tu contraseña", "Sal del panel y vuelve a entrar con la contraseña actual; después ya podrás cambiarla sin perder el registro de ventas.", "🔑");
   if (!(await dialogo({ icono: "🔑", titulo: "¿Cambiar la contraseña?", texto: "La contraseña anterior dejará de funcionar en todos los dispositivos.", si: "Sí, cambiar" }))) return;
   try {
-    const cifrada = await cifrarLlave(TOKEN, pass);
+    const cifrada = await cifrarLlave(TOKEN, pass, CLAVE_DATOS_B64);
     await escribir("admin/llave.json", textoAB64(JSON.stringify(cifrada, null, 2) + "\n"), "Panel: cambia la contraseña", await shaDe("admin/llave.json"));
     LLAVE_GUARDADA = cifrada;
+    if (!CLAVE_DATOS_B64) usarClaveDatos((await descifrarLlave(cifrada, pass)).claveDatosB64);
     $("nueva-pass").value = $("nueva-pass2").value = "";
     alerta("Contraseña cambiada", "Úsala la próxima vez que entres.", "✅");
   } catch (e) { alerta("No se pudo cambiar", mensajeError(e), "⚠️"); }

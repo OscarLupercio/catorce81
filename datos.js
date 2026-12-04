@@ -10,12 +10,12 @@ const NEGOCIO = {
   "eslogan": "Sabores caseros · Hecho con cariño",
   "whatsapp": [
     {
-      "numero": "523313644688",
-      "texto": "33 1364 4688"
-    },
-    {
       "numero": "523314390643",
       "texto": "33 1439 0643"
+    },
+    {
+      "numero": "523313644688",
+      "texto": "33 1364 4688"
     }
   ],
   "direccion": "Ramón Alcorta 1481, Col. Echeverría, Guadalajara, Jal.",
@@ -249,7 +249,7 @@ const MENU = [
             ]
           }
         ],
-        "ejemploNota": "Ej. aderezo chipotle, sin cebolla"
+        "ejemploNota": "Ej. sin cebolla, aderezo aparte"
       }
     ]
   },
